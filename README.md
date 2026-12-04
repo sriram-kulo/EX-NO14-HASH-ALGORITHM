@@ -27,9 +27,65 @@ To implement HASH ALGORITHM
 
 
 ## Program:
+```
+#include <openssl/evp.h>
+#include <stdio.h>
+#include <string.h>
 
+#define MESSAGE_BUFFER_SIZE 4096
 
+static int read_message(char *message, size_t size)
+{
+	size_t length;
+	int ch;
+
+	printf("Enter message: ");
+	fflush(stdout);
+	if (!fgets(message, (int)size, stdin))
+		return 0;
+
+	length = strlen(message);
+	if (length > 0 && message[length - 1] == '\n') {
+		message[--length] = '\0';
+		if (length > 0 && message[length - 1] == '\r')
+			message[--length] = '\0';
+		return 1;
+	}
+	if (feof(stdin))
+		return 1;
+
+	while ((ch = getchar()) != '\n' && ch != EOF)
+		;
+	return 0;
+}
+
+int main(void)
+{
+	char message[MESSAGE_BUFFER_SIZE];
+	unsigned char digest[EVP_MAX_MD_SIZE];
+	unsigned int digest_length = 0;
+
+	if (!read_message(message, sizeof message)) {
+		fprintf(stderr, "Could not read message or input was too long.\n");
+		return 1;
+	}
+
+	if (!EVP_Digest(message, strlen(message), digest, &digest_length,
+					EVP_sha256(), NULL) ||
+		digest_length != 32) {
+		fprintf(stderr, "SHA-256 computation failed.\n");
+		return 1;
+	}
+
+	printf("SHA-256 digest: ");
+	for (unsigned int i = 0; i < digest_length; ++i)
+		printf("%02x", (unsigned int)digest[i]);
+	putchar('\n');
+	return 0;
+}
+```
 ## Output:
+<img width="608" height="119" alt="image" src="https://github.com/user-attachments/assets/9f3d33c4-c1d9-4b29-8b4d-29658eb1d37b" />
 
 ## Result:
 The program is executed successfully.
